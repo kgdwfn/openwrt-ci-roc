@@ -81,6 +81,10 @@ die() {
   exit 1
 }
 
+warn() {
+  printf 'Warning: %s\n' "$*" >&2
+}
+
 is_true() {
   case "${1,,}" in
     1 | true | yes | on)
@@ -1177,7 +1181,8 @@ artifact_package_group() {
 
   if package_file_matches_name "$package_file_name" lucky ||
     package_file_matches_name "$package_file_name" luci-app-lucky ||
-    package_file_matches_name "$package_file_name" luci-i18n-lucky-zh-cn; then
+    package_file_matches_name "$package_file_name" luci-i18n-lucky-zh-cn ||
+    package_file_matches_name "$package_file_name" luci-i18n-lucky-zh-tw; then
     printf 'luci-app-lucky\n'
     return 0
   fi
@@ -1205,20 +1210,25 @@ artifact_package_group() {
     return 0
   fi
 
-  # [ARTHUR-SDK-EXT-GROUP] 亚瑟插件产物分组
+  # [ARTHUR-SDK-EXT-GROUP] 亚瑟插件产物分组（语言包与主包同组）
   if package_file_matches_name "$package_file_name" parentcontrol ||
     package_file_matches_name "$package_file_name" luci-app-parentcontrol ||
-    package_file_matches_name "$package_file_name" luci-i18n-parentcontrol-zh-cn; then
+    package_file_matches_name "$package_file_name" luci-i18n-parentcontrol-zh-cn ||
+    package_file_matches_name "$package_file_name" luci-i18n-parentcontrol-zh-tw; then
     printf 'luci-app-parentcontrol\n'
     return 0
   fi
   if package_file_matches_name "$package_file_name" ap-modem ||
-    package_file_matches_name "$package_file_name" luci-app-ap-modem; then
+    package_file_matches_name "$package_file_name" luci-app-ap-modem ||
+    package_file_matches_name "$package_file_name" luci-i18n-ap-modem-zh-cn ||
+    package_file_matches_name "$package_file_name" luci-i18n-ap-modem-zh-tw; then
     printf 'luci-app-ap-modem\n'
     return 0
   fi
   if package_file_matches_name "$package_file_name" openvpn-server-client ||
-    package_file_matches_name "$package_file_name" luci-app-openvpn-server-client; then
+    package_file_matches_name "$package_file_name" luci-app-openvpn-server-client ||
+    package_file_matches_name "$package_file_name" luci-i18n-openvpn-server-client-zh-cn ||
+    package_file_matches_name "$package_file_name" luci-i18n-openvpn-server-client-zh-tw; then
     printf 'luci-app-openvpn-server-client\n'
     return 0
   fi
@@ -1226,33 +1236,45 @@ artifact_package_group() {
     package_file_matches_name "$package_file_name" luci-app-oaf ||
     package_file_matches_name "$package_file_name" open-app-filter ||
     package_file_matches_name "$package_file_name" appfilter ||
-    package_file_matches_name "$package_file_name" kmod-oaf; then
+    package_file_matches_name "$package_file_name" kmod-oaf ||
+    package_file_matches_name "$package_file_name" luci-i18n-oaf-zh-cn ||
+    package_file_matches_name "$package_file_name" luci-i18n-oaf-zh-tw; then
     printf 'luci-app-oaf\n'
     return 0
   fi
   if package_file_matches_name "$package_file_name" passwall ||
-    package_file_matches_name "$package_file_name" luci-app-passwall; then
+    package_file_matches_name "$package_file_name" luci-app-passwall ||
+    package_file_matches_name "$package_file_name" luci-i18n-passwall-zh-cn ||
+    package_file_matches_name "$package_file_name" luci-i18n-passwall-zh-tw; then
     printf 'luci-app-passwall\n'
     return 0
   fi
   if package_file_matches_name "$package_file_name" msd_lite ||
-    package_file_matches_name "$package_file_name" luci-app-msd_lite; then
+    package_file_matches_name "$package_file_name" luci-app-msd_lite ||
+    package_file_matches_name "$package_file_name" luci-i18n-msd_lite-zh-cn ||
+    package_file_matches_name "$package_file_name" luci-i18n-msd_lite-zh-tw; then
     printf 'luci-app-msd_lite\n'
     return 0
   fi
   if package_file_matches_name "$package_file_name" wireguard-tools ||
-    package_file_matches_name "$package_file_name" luci-proto-wireguard; then
+    package_file_matches_name "$package_file_name" luci-proto-wireguard ||
+    package_file_matches_name "$package_file_name" luci-i18n-proto-wireguard-zh-cn ||
+    package_file_matches_name "$package_file_name" luci-i18n-proto-wireguard-zh-tw; then
     printf 'wireguard-tools\n'
     return 0
   fi
   if package_file_matches_name "$package_file_name" upnp ||
     package_file_matches_name "$package_file_name" luci-app-upnp ||
-    package_file_matches_name "$package_file_name" miniupnpd; then
+    package_file_matches_name "$package_file_name" miniupnpd ||
+    package_file_matches_name "$package_file_name" luci-i18n-upnp-zh-cn ||
+    package_file_matches_name "$package_file_name" luci-i18n-upnp-zh-tw; then
     printf 'luci-app-upnp\n'
     return 0
   fi
   if package_file_matches_name "$package_file_name" luci-app-wol ||
-    package_file_matches_name "$package_file_name" wol; then
+    package_file_matches_name "$package_file_name" wol ||
+    package_file_matches_name "$package_file_name" luci-i18n-wol-zh-cn ||
+    package_file_matches_name "$package_file_name" luci-i18n-wol-zh-tw; then
     printf 'luci-app-wol\n'
     return 0
   fi
@@ -1696,8 +1718,11 @@ copy_artifacts() {
       continue
     fi
 
-    group_name="$(artifact_package_group "$package_file_name")" ||
-      die "No artifact group was found for package file: $package_file_name"
+    group_name="$(artifact_package_group "$package_file_name")" || {
+      warn "No artifact group was found for package file: $package_file_name; skipping it"
+      skipped_count=$((skipped_count + 1))
+      continue
+    }
     if artifact_group_should_be_skipped "$group_name"; then
       skipped_count=$((skipped_count + 1))
       continue
@@ -1743,7 +1768,7 @@ copy_artifacts() {
   done
 
   rm -rf "$staging_dir"
-  log "Packed $copied_count selected package files into $zip_count grouped zip files under $OUTPUT_DIR; skipped $skipped_count dependency files"
+  log "Packed $copied_count selected package files into $zip_count grouped zip files under $OUTPUT_DIR; skipped $skipped_count ungrouped or dependency files"
 
   if [ -n "${GITHUB_ENV:-}" ]; then
     {
