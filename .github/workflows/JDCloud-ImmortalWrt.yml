@@ -12,8 +12,7 @@ permissions:
 
 jobs:
   Build:
-    # 亚瑟定制：已关闭京东云其它机型（非亚瑟）的编译，恢复时删除下面这行 if
-    if: false
+    # 亚瑟定制：JDCloud ImmortalWrt（亚瑟+雅典娜双机型，6.18 内核）已恢复启用
     uses: ./.github/workflows/Build-OpenWrt.yml
     permissions:
       contents: write
