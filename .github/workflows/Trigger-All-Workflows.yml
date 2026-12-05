@@ -1,5 +1,9 @@
 name: Trigger-All-Workflows
 
+# 亚瑟定制：仅 IPQ60XX-LibWrt（京东云 RE-SS-01 / AX1800）保持开启。
+# 其它机型默认关闭，定时任务也只触发亚瑟。
+# 恢复方法：把对应输入项的 default 改回 true，并恢复其 job 的 if 条件。
+
 on:
   workflow_dispatch:
     inputs:
@@ -12,27 +16,27 @@ on:
         description: 运行 IPQ807X-LibWrt
         required: false
         type: boolean
-        default: true
+        default: false
       jdcloud_immortalwrt:
         description: 运行 JDCloud-ImmortalWrt
         required: false
         type: boolean
-        default: true
+        default: false
       jdcloud_nowifi_immortalwrt:
         description: 运行 JDCloud-NoWiFi-ImmortalWrt
         required: false
         type: boolean
-        default: true
+        default: false
       x86_64_immortalwrt:
         description: 运行 x86-64-ImmortalWrt
         required: false
         type: boolean
-        default: true
+        default: false
       build_packages:
         description: 运行 Build-Packages
         required: false
         type: boolean
-        default: true
+        default: false
   schedule:
     - cron: "0 18 * * 5"
 
@@ -54,35 +58,35 @@ jobs:
         actions: write
 
     IPQ807X-LibWrt:
-      if: ${{ github.event_name == 'schedule' || inputs.ipq807x_libwrt }}
+      if: ${{ inputs.ipq807x_libwrt }}
       uses: ./.github/workflows/IPQ807X-LibWrt.yml
       permissions:
         contents: write
         actions: write
 
     JDCloud-ImmortalWrt:
-      if: ${{ github.event_name == 'schedule' || inputs.jdcloud_immortalwrt }}
+      if: ${{ inputs.jdcloud_immortalwrt }}
       uses: ./.github/workflows/JDCloud-ImmortalWrt.yml
       permissions:
         contents: write
         actions: write
 
     JDCloud-NoWiFi-ImmortalWrt:
-      if: ${{ github.event_name == 'schedule' || inputs.jdcloud_nowifi_immortalwrt }}
+      if: ${{ inputs.jdcloud_nowifi_immortalwrt }}
       uses: ./.github/workflows/JDCloud-NoWiFi-ImmortalWrt.yml
       permissions:
         contents: write
         actions: write
 
     x86-64-ImmortalWrt:
-      if: ${{ github.event_name == 'schedule' || inputs.x86_64_immortalwrt }}
+      if: ${{ inputs.x86_64_immortalwrt }}
       uses: ./.github/workflows/x86-64-ImmortalWrt.yml
       permissions:
         contents: write
         actions: write
 
     Build-Packages:
-      if: ${{ github.event_name == 'schedule' || inputs.build_packages }}
+      if: ${{ inputs.build_packages }}
       uses: ./.github/workflows/Build-Packages.yml
       permissions:
         contents: write

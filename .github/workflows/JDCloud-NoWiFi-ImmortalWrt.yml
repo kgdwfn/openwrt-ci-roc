@@ -12,6 +12,8 @@ permissions:
 
 jobs:
   Build:
+    # 亚瑟定制：已关闭京东云其它机型无 WiFi 版（非亚瑟）的编译，恢复时删除下面这行 if
+    if: false
     uses: ./.github/workflows/Build-OpenWrt.yml
     permissions:
       contents: write

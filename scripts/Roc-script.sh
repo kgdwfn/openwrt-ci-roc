@@ -333,6 +333,28 @@ if package_enabled luci-app-openclash; then
   clone_repository https://github.com/vernesong/OpenClash master package/luci-app-openclash
 fi
 
+### 亚瑟定制补充：家长控制 / 访问AP光猫 / OpenVPN 服务器 ###
+# 注释独立成行，配置开关在 General.config，均为无行内注释的干净行。
+
+# 家长控制：sirpdboy 仓库根目录自带 Makefile
+if package_enabled luci-app-parentcontrol; then
+  clone_repository https://github.com/sirpdboy/luci-app-parentcontrol main package/luci-app-parentcontrol
+fi
+
+# 访问 AP/光猫：kenzok8/small-package 是大杂烩，稀疏提取 luci-app-ap-modem
+if package_enabled luci-app-ap-modem; then
+  git_sparse_clone main https://github.com/kenzok8/small-package luci-app-ap-modem
+fi
+
+# OpenVPN 服务器：改用 openwrt.ai 私有包（kiddin9/op-packages，6.0）
+# 包在仓库根目录 luci-app-openvpn-server-client（已核验 Makefile 存在）。
+# 官方 luci-app-openvpn-server 与私有包 LuCI 控制器同名，必须删除官方包避免冲突。
+if package_enabled luci-app-openvpn-server-client; then
+  rm -rf feeds/luci/applications/luci-app-openvpn-server
+  git_sparse_clone main https://github.com/kiddin9/op-packages luci-app-openvpn-server-client
+fi
+# openvpn-openssl、openvpn-easy-rsa、kmod-tun 由 feeds 原生提供，无需拉取。
+
 # 清理 PassWall 的 chnlist 规则文件
 # echo "baidu.com"  > package/luci-app-passwall/luci-app-passwall/root/usr/share/passwall/rules/chnlist
 

@@ -23,6 +23,20 @@ OPENLIST2_REPO="${OPENLIST2_REPO:-https://github.com/laipeng668/luci-app-openlis
 OPENLIST2_REF="${OPENLIST2_REF:-main}"
 LUCKY_REPO="${LUCKY_REPO:-https://github.com/gdy666/luci-app-lucky}"
 LUCKY_REF="${LUCKY_REF:-main}"
+
+# [ARTHUR-SDK-EXT-VARS] 亚瑟插件第三方源
+PARENTCONTROL_REPO="${PARENTCONTROL_REPO:-https://github.com/sirpdboy/luci-app-parentcontrol}"
+PARENTCONTROL_REF="${PARENTCONTROL_REF:-main}"
+APMODEM_REPO="${APMODEM_REPO:-https://github.com/kenzok8/small-package}"
+APMODEM_REF="${APMODEM_REF:-main}"
+OPENVPN_CLIENT_REPO="${OPENVPN_CLIENT_REPO:-https://github.com/kiddin9/op-packages}"
+OPENVPN_CLIENT_REF="${OPENVPN_CLIENT_REF:-main}"
+OAF_REPO="${OAF_REPO:-https://github.com/destan19/OpenAppFilter}"
+OAF_REF="${OAF_REF:-master}"
+PASSWALL_REPO="${PASSWALL_REPO:-https://github.com/Openwrt-Passwall/openwrt-passwall}"
+PASSWALL_REF="${PASSWALL_REF:-main}"
+PASSWALL_PKGS_REPO="${PASSWALL_PKGS_REPO:-https://github.com/Openwrt-Passwall/openwrt-passwall-packages}"
+PASSWALL_PKGS_REF="${PASSWALL_PKGS_REF:-main}"
 OPENWRT_TARGET="${OPENWRT_TARGET:-x86}"
 OPENWRT_SUBTARGET="${OPENWRT_SUBTARGET:-64}"
 OPENWRT_TARGET_PROFILE="${OPENWRT_TARGET_PROFILE:-}"
@@ -89,7 +103,9 @@ normalize_package_selection() {
     "" | all | "全部")
       printf 'all\n'
       ;;
-    frp | nginx | luci-app-aria2 | luci-app-frpc | luci-app-frps | luci-app-gecoosac | luci-app-lucky | luci-app-openlist2 | luci-theme-argon | luci-theme-aurora)
+    frp | nginx | luci-app-aria2 | luci-app-frpc | luci-app-frps | luci-app-gecoosac | luci-app-lucky | luci-app-openlist2 | luci-theme-argon | luci-theme-aurora | \
+    luci-app-parentcontrol | luci-app-ap-modem | luci-app-openvpn-server-client | luci-app-oaf | \
+    luci-app-passwall | luci-app-msd_lite | wireguard-tools | luci-app-upnp | luci-app-wol)
       printf '%s\n' "$selection"
       ;;
     aria2 | ariang)
@@ -115,6 +131,33 @@ normalize_package_selection() {
       ;;
     lucky)
       printf 'luci-app-lucky\n'
+      ;;
+    parentcontrol)
+      printf 'luci-app-parentcontrol\n'
+      ;;
+    ap-modem | apmodem)
+      printf 'luci-app-ap-modem\n'
+      ;;
+    openvpn | openvpn-server | openvpn-server-client)
+      printf 'luci-app-openvpn-server-client\n'
+      ;;
+    oaf)
+      printf 'luci-app-oaf\n'
+      ;;
+    passwall)
+      printf 'luci-app-passwall\n'
+      ;;
+    msd_lite | msd)
+      printf 'luci-app-msd_lite\n'
+      ;;
+    wireguard | luci-proto-wireguard)
+      printf 'wireguard-tools\n'
+      ;;
+    upnp)
+      printf 'luci-app-upnp\n'
+      ;;
+    wol)
+      printf 'luci-app-wol\n'
       ;;
     *)
       die "Unsupported PACKAGE_SELECTION: ${1:-} (supported: all, nginx, luci-app-aria2, luci-app-frpc, luci-app-frps, luci-app-gecoosac, luci-app-lucky, luci-app-openlist2, luci-theme-argon, luci-theme-aurora; legacy aliases: aria2, ariang, frp, gecoosac, lucky, openlist2)"
@@ -694,6 +737,25 @@ remove_builtin_packages() {
       "$SDK_ROOT/feeds/luci/applications/luci-app-frps"
   fi
 
+  # [ARTHUR-SDK-EXT-REMOVE] 亚瑟插件：删除 feeds 内置旧版，避免与第三方源冲突
+  if selection_in luci-app-parentcontrol; then
+    find "$SDK_ROOT/feeds/luci/applications" -maxdepth 1 -type d -iname '*parentcontrol*' -exec rm -rf {} + 2>/dev/null || true
+  fi
+  if selection_in luci-app-ap-modem; then
+    find "$SDK_ROOT/feeds/luci/applications" -maxdepth 1 -type d -iname '*ap-modem*' -exec rm -rf {} + 2>/dev/null || true
+  fi
+  if selection_in luci-app-openvpn-server-client; then
+    rm -rf "$SDK_ROOT/feeds/luci/applications/luci-app-openvpn-server"
+  fi
+  if selection_in luci-app-oaf; then
+    rm -rf "$SDK_ROOT/feeds/luci/applications/luci-app-appfilter" \
+      "$SDK_ROOT/feeds/packages/net/open-app-filter"
+  fi
+  if selection_in luci-app-passwall; then
+    find "$SDK_ROOT/feeds/luci/applications" -maxdepth 1 -type d -iname '*passwall*' -exec rm -rf {} + 2>/dev/null || true
+    rm -rf "$SDK_ROOT/feeds/packages/net"/{xray-core,v2ray-geodata,sing-box,chinadns-ng,dns2socks,hysteria,ipt2socks,microsocks,naiveproxy,shadowsocks-libev,shadowsocks-rust,shadowsocksr-libev,simple-obfs,tcping,trojan-plus,tuic-client,v2ray-plugin,xray-plugin,geoview,shadow-tls}
+  fi
+
   selection_in nginx && rm -rf "$SDK_ROOT/feeds/packages/net/nginx"
 
   if selection_in luci-theme-argon; then
@@ -747,6 +809,40 @@ load_custom_packages() {
       luci-app-openlist2/Makefile
   fi
 
+  # [ARTHUR-SDK-EXT-LOAD] 亚瑟插件：从第三方源拉取
+  if selection_in luci-app-parentcontrol; then
+    git_clone_package_repo "$PARENTCONTROL_REPO" "$PARENTCONTROL_REF" \
+      "$SDK_ROOT/package/luci-app-parentcontrol" Makefile
+  fi
+
+  if selection_in luci-app-ap-modem; then
+    git_sparse_clone "$APMODEM_REF" "$APMODEM_REPO" package luci-app-ap-modem
+  fi
+
+  if selection_in luci-app-openvpn-server-client; then
+    git_sparse_clone "$OPENVPN_CLIENT_REF" "$OPENVPN_CLIENT_REPO" package \
+      luci-app-openvpn-server-client
+  fi
+
+  if selection_in luci-app-oaf; then
+    git_sparse_clone "$OAF_REF" "$OAF_REPO" package \
+      open-app-filter luci-app-oaf
+  fi
+
+  if selection_in luci-app-passwall; then
+    git_sparse_clone "$PASSWALL_REF" "$PASSWALL_REPO" package luci-app-passwall
+    for pw_core in xray-core sing-box chinadns-ng dns2socks hysteria ipt2socks \
+      microsocks naiveproxy shadowsocks-rust shadowsocksr-libev simple-obfs \
+      tcping v2ray-geodata v2ray-plugin shadow-tls geoview; do
+      if [ -d "$SDK_ROOT/feeds/packages/net/$pw_core" ]; then
+        rm -rf "$SDK_ROOT/feeds/packages/net/$pw_core"
+      fi
+    done
+    git_sparse_clone "$PASSWALL_PKGS_REF" "$PASSWALL_PKGS_REPO" package \
+      xray-core sing-box chinadns-ng dns2socks hysteria ipt2socks \
+      microsocks naiveproxy shadowsocks-rust shadowsocksr-libev simple-obfs \
+      tcping v2ray-geodata v2ray-plugin shadow-tls geoview
+  fi
   if selection_in luci-app-lucky; then
     git_clone_package_repo "$LUCKY_REPO" "$LUCKY_REF" "$SDK_ROOT/package/lucky" \
       lucky/Makefile \
@@ -960,6 +1056,54 @@ generate_artifact_filters() {
     fi
   fi
 
+  # [ARTHUR-SDK-EXT-FILTERS] 亚瑟插件产物过滤
+  if selection_in luci-app-parentcontrol && config_package_enabled luci-app-parentcontrol; then
+    add_artifact_package luci-app-parentcontrol
+    add_luci_i18n_packages parentcontrol
+  fi
+  if selection_in luci-app-ap-modem && config_package_enabled luci-app-ap-modem; then
+    add_artifact_package luci-app-ap-modem
+    add_luci_i18n_packages ap-modem
+  fi
+  if selection_in luci-app-openvpn-server-client && config_package_enabled luci-app-openvpn-server-client; then
+    add_artifact_package luci-app-openvpn-server-client
+    add_luci_i18n_packages openvpn-server-client
+  fi
+  if selection_in luci-app-oaf && {
+    config_package_enabled luci-app-oaf || config_package_enabled open-app-filter
+  }; then
+    add_artifact_package luci-app-oaf
+    add_artifact_package open-app-filter
+    add_artifact_package kmod-oaf
+    add_artifact_package appfilter
+  fi
+  if selection_in luci-app-passwall && config_package_enabled luci-app-passwall; then
+    add_artifact_package luci-app-passwall
+    add_luci_i18n_packages passwall
+  fi
+  if selection_in luci-app-msd_lite && {
+    config_package_enabled luci-app-msd_lite || config_package_enabled msd_lite
+  }; then
+    add_artifact_package luci-app-msd_lite
+    add_artifact_package msd_lite
+    add_luci_i18n_packages msd_lite
+  fi
+  if selection_in wireguard-tools && {
+    config_package_enabled wireguard-tools || config_package_enabled luci-proto-wireguard
+  }; then
+    add_artifact_package wireguard-tools
+    add_artifact_package luci-proto-wireguard
+    add_luci_i18n_packages proto-wireguard
+  fi
+  if selection_in luci-app-upnp && config_package_enabled luci-app-upnp; then
+    add_artifact_package luci-app-upnp
+    add_luci_i18n_packages upnp
+  fi
+  if selection_in luci-app-wol && config_package_enabled luci-app-wol; then
+    add_artifact_package luci-app-wol
+    add_luci_i18n_packages wol
+  fi
+
   [ "${#ARTIFACT_PACKAGE_NAMES[@]}" -gt 0 ] || die "No package artifact filters were generated for PACKAGE_SELECTION=$PACKAGE_SELECTION"
 }
 
@@ -1058,6 +1202,58 @@ artifact_package_group() {
     package_file_matches_name "$package_file_name" nginx-full ||
     package_file_matches_name "$package_file_name" nginx-ssl; then
     printf 'nginx\n'
+    return 0
+  fi
+
+  # [ARTHUR-SDK-EXT-GROUP] 亚瑟插件产物分组
+  if package_file_matches_name "$package_file_name" parentcontrol ||
+    package_file_matches_name "$package_file_name" luci-app-parentcontrol ||
+    package_file_matches_name "$package_file_name" luci-i18n-parentcontrol-zh-cn; then
+    printf 'luci-app-parentcontrol\n'
+    return 0
+  fi
+  if package_file_matches_name "$package_file_name" ap-modem ||
+    package_file_matches_name "$package_file_name" luci-app-ap-modem; then
+    printf 'luci-app-ap-modem\n'
+    return 0
+  fi
+  if package_file_matches_name "$package_file_name" openvpn-server-client ||
+    package_file_matches_name "$package_file_name" luci-app-openvpn-server-client; then
+    printf 'luci-app-openvpn-server-client\n'
+    return 0
+  fi
+  if package_file_matches_name "$package_file_name" oaf ||
+    package_file_matches_name "$package_file_name" luci-app-oaf ||
+    package_file_matches_name "$package_file_name" open-app-filter ||
+    package_file_matches_name "$package_file_name" appfilter ||
+    package_file_matches_name "$package_file_name" kmod-oaf; then
+    printf 'luci-app-oaf\n'
+    return 0
+  fi
+  if package_file_matches_name "$package_file_name" passwall ||
+    package_file_matches_name "$package_file_name" luci-app-passwall; then
+    printf 'luci-app-passwall\n'
+    return 0
+  fi
+  if package_file_matches_name "$package_file_name" msd_lite ||
+    package_file_matches_name "$package_file_name" luci-app-msd_lite; then
+    printf 'luci-app-msd_lite\n'
+    return 0
+  fi
+  if package_file_matches_name "$package_file_name" wireguard-tools ||
+    package_file_matches_name "$package_file_name" luci-proto-wireguard; then
+    printf 'wireguard-tools\n'
+    return 0
+  fi
+  if package_file_matches_name "$package_file_name" upnp ||
+    package_file_matches_name "$package_file_name" luci-app-upnp ||
+    package_file_matches_name "$package_file_name" miniupnpd; then
+    printf 'luci-app-upnp\n'
+    return 0
+  fi
+  if package_file_matches_name "$package_file_name" luci-app-wol ||
+    package_file_matches_name "$package_file_name" wol; then
+    printf 'luci-app-wol\n'
     return 0
   fi
 
@@ -1243,6 +1439,44 @@ generate_compile_targets() {
   if selection_in luci-theme-argon && ! artifact_group_should_be_skipped luci-theme-argon; then
     config_package_enabled luci-theme-argon && add_compile_target package/luci-theme-argon/compile
     config_package_enabled luci-app-argon-config && add_compile_target package/luci-app-argon-config/compile
+  fi
+
+  # [ARTHUR-SDK-EXT-TARGETS] 亚瑟插件编译目标
+  if selection_in luci-app-parentcontrol && config_package_enabled luci-app-parentcontrol; then
+    add_compile_target package/luci-app-parentcontrol/compile
+  fi
+  if selection_in luci-app-ap-modem && config_package_enabled luci-app-ap-modem; then
+    add_compile_target package/luci-app-ap-modem/compile
+  fi
+  if selection_in luci-app-openvpn-server-client && config_package_enabled luci-app-openvpn-server-client; then
+    add_compile_target package/luci-app-openvpn-server-client/compile
+  fi
+  if selection_in luci-app-oaf && {
+    config_package_enabled luci-app-oaf || config_package_enabled open-app-filter
+  }; then
+    add_compile_target package/open-app-filter/compile
+    add_compile_target package/luci-app-oaf/compile
+  fi
+  if selection_in luci-app-passwall && config_package_enabled luci-app-passwall; then
+    add_compile_target package/luci-app-passwall/compile
+  fi
+  if selection_in luci-app-msd_lite && {
+    config_package_enabled luci-app-msd_lite || config_package_enabled msd_lite
+  }; then
+    add_compile_target package/feeds/packages/msd_lite/compile
+    add_compile_target package/feeds/luci/luci-app-msd_lite/compile
+  fi
+  if selection_in wireguard-tools && {
+    config_package_enabled wireguard-tools || config_package_enabled luci-proto-wireguard
+  }; then
+    add_compile_target package/feeds/packages/wireguard-tools/compile
+    add_compile_target package/feeds/luci/luci-proto-wireguard/compile
+  fi
+  if selection_in luci-app-upnp && config_package_enabled luci-app-upnp; then
+    add_compile_target package/feeds/luci/luci-app-upnp/compile
+  fi
+  if selection_in luci-app-wol && config_package_enabled luci-app-wol; then
+    add_compile_target package/feeds/luci/luci-app-wol/compile
   fi
 
   [ "${#COMPILE_TARGETS[@]}" -gt 0 ] || die "No matching package compile targets were enabled by $PACKAGE_CONFIG_FILES for PACKAGE_SELECTION=$PACKAGE_SELECTION"

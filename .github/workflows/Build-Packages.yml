@@ -39,6 +39,15 @@ on:
           - luci-app-openlist2
           - luci-theme-argon
           - luci-theme-aurora
+          - luci-app-parentcontrol
+          - luci-app-ap-modem
+          - luci-app-openvpn-server-client
+          - luci-app-oaf
+          - luci-app-passwall
+          - luci-app-msd_lite
+          - wireguard-tools
+          - luci-app-upnp
+          - luci-app-wol
   workflow_call:
     inputs:
       sdk_version:
