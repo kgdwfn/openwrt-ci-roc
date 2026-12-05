@@ -1491,7 +1491,15 @@ generate_compile_targets() {
   if selection_in wireguard-tools && {
     config_package_enabled wireguard-tools || config_package_enabled luci-proto-wireguard
   }; then
-    add_compile_target package/feeds/packages/wireguard-tools/compile
+    # [ARTHUR-SDK-EXT-WG] wireguard-tools 归属 base feed，不在 packages feed 下。
+    # 按候选路径逐个探测实际目录，命中才加入编译目标，避免 No rule to make target 让整轮编译失败。
+    if [ -d "$SDK_ROOT/package/feeds/base/network/utils/wireguard-tools" ]; then
+      add_compile_target package/feeds/base/network/utils/wireguard-tools/compile
+    elif [ -d "$SDK_ROOT/package/feeds/base_root/network/utils/wireguard-tools" ]; then
+      add_compile_target package/feeds/base_root/network/utils/wireguard-tools/compile
+    elif [ -d "$SDK_ROOT/package/feeds/packages/wireguard-tools" ]; then
+      add_compile_target package/feeds/packages/wireguard-tools/compile
+    fi
     add_compile_target package/feeds/luci/luci-proto-wireguard/compile
   fi
   if selection_in luci-app-upnp && config_package_enabled luci-app-upnp; then
